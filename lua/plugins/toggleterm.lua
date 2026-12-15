@@ -15,10 +15,10 @@ return {
                 vim.keymap.set('t', '<Tab>', [[<Tab>]], term_opts)
             end
             vim.api.nvim_create_autocmd("TermOpen", {
-                pattern = "term://*",
+                -- only toggleterm's own buffers (e.g. term://~//1234:zsh;#toggleterm#1)
+                pattern = "term://*toggleterm#*",
                 callback = function()
                     set_terminal_keymaps()
-                    return true
                 end,
             })
 

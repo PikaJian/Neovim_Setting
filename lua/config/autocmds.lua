@@ -163,3 +163,54 @@ if vim.fn.executable('tmux') == 1 then
     end
   })
 end
+
+-- 在 terminal buffer（例如 Claude Code 視窗）複製時，去掉 TUI 排版留下的空白：
+--   * 每行行尾的空白
+--   * 共同的縮排（charwise 選取時第一行通常從文字中間開始，所以只看第 2 行之後）
+vim.api.nvim_create_autocmd("TextYankPost", {
+  group = augroup("terminal_yank_trim"),
+  callback = function()
+    local ev = vim.v.event
+    if ev.operator ~= "y" or vim.bo.buftype ~= "terminal" then
+      return
+    end
+    local lines = vim.deepcopy(ev.regcontents)
+    if #lines < 2 then
+      return
+    end
+    local regtype = ev.regtype
+    local first = (regtype == "v") and 2 or 1
+
+    for i, l in ipairs(lines) do
+      lines[i] = l:gsub("%s+$", "")
+    end
+
+    local min_indent
+    for i = first, #lines do
+      if lines[i] ~= "" then
+        local n = #lines[i]:match("^ *")
+        min_indent = min_indent and math.min(min_indent, n) or n
+      end
+    end
+    if min_indent and min_indent > 0 then
+      for i = first, #lines do
+        lines[i] = lines[i]:sub(min_indent + 1)
+      end
+    end
+
+    local regs = { ev.regname ~= "" and ev.regname or '"' }
+    local cb = vim.o.clipboard
+    if ev.regname == "" then
+      if cb:find("unnamedplus") then
+        table.insert(regs, "+")
+      elseif cb:find("unnamed") then
+        table.insert(regs, "*")
+      end
+    end
+    vim.schedule(function()
+      for _, r in ipairs(regs) do
+        vim.fn.setreg(r, lines, regtype)
+      end
+    end)
+  end,
+})

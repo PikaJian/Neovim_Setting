@@ -1,3 +1,29 @@
+-- 從 Claude 終端機視窗往 h/j/k/l 方向移動：
+--   * 浮動視窗：先收起來（之後按 ,ch 再叫回來），回到原本的編輯視窗後再繼續往該方向走
+--   * 移動時有 vim-tmux-navigator 就用它（到邊界會跨到 tmux pane），沒有就用 wincmd
+local function claude_nav(dir)
+  local cmds = { h = "Left", j = "Down", k = "Up", l = "Right" }
+  local function go()
+    if vim.fn.exists(":TmuxNavigate" .. cmds[dir]) == 2 then
+      vim.cmd("TmuxNavigate" .. cmds[dir])
+    else
+      vim.cmd("wincmd " .. dir)
+    end
+  end
+  return function(self)
+    vim.cmd("stopinsert")
+    vim.schedule(function()
+      if self and self.win and vim.api.nvim_win_is_valid(self.win)
+          and vim.api.nvim_win_get_config(self.win).relative ~= "" then
+        self:hide()
+        vim.schedule(go)
+      else
+        go()
+      end
+    end)
+  end
+end
+
 return
 {
   -- copilot
@@ -211,6 +237,18 @@ return
               mode = "t",
               desc = "Hide",
             },
+            claude_normal = {
+              "<C-]>",
+              function()
+                vim.cmd("stopinsert")
+              end,
+              mode = "t",
+              desc = "Normal mode",
+            },
+            claude_nav_h = { "<C-h>", claude_nav("h"), mode = "t", desc = "Go to left window" },
+            claude_nav_j = { "<C-j>", claude_nav("j"), mode = "t", desc = "Go to lower window" },
+            claude_nav_k = { "<C-k>", claude_nav("k"), mode = "t", desc = "Go to upper window" },
+            claude_nav_l = { "<C-l>", claude_nav("l"), mode = "t", desc = "Go to right window" },
           },
         },
       },
