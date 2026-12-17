@@ -362,6 +362,24 @@ return {
         defaults = {
           prompt_prefix = " ",
           selection_caret = " ",
+          -- 長路徑從前面截斷（保留檔名），避免看不到檔案路徑
+          path_display = { "truncate" },
+          dynamic_preview_title = true,
+          layout_strategy = "horizontal",
+          layout_config = {
+            width = 0.95,
+            height = 0.9,
+            prompt_position = "bottom",
+            horizontal = {
+              preview_width = 0.45,
+              preview_cutoff = 140, -- 視窗太窄時就不開 preview，結果欄吃滿寬度
+            },
+            vertical = {
+              width = 0.9,
+              height = 0.95,
+              preview_height = 0.5,
+            },
+          },
           -- open files in the first window that is an actual file.
           -- use the current window if no other window is available.
           get_selection_window = function()
