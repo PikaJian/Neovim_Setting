@@ -214,3 +214,15 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     end)
   end,
 })
+
+-- terminal buffer 裡用滑鼠拖曳選取，放開滑鼠就直接複製（像一般終端機一樣），
+-- 會經過上面的 terminal_yank_trim 去掉多餘空白後再進剪貼簿
+vim.api.nvim_create_autocmd("TermOpen", {
+  group = augroup("terminal_mouse_yank"),
+  callback = function(ev)
+    vim.keymap.set("x", "<LeftRelease>", "<LeftRelease>y", {
+      buffer = ev.buf,
+      desc = "Yank mouse selection",
+    })
+  end,
+})

@@ -221,6 +221,17 @@ return
     lazy = false, -- 強制立即加載，不要延遲
     opts = {
       terminal_cmd = "~/.local/bin/claude", -- Point to local installation
+      env = {
+        -- Claude 看到 TMUX 會把滑鼠複製的 OSC 52 包成 tmux passthrough（ESC P tmux;...），
+        -- 但它其實跑在 nvim 的 :terminal 裡，nvim 看不懂這種包裝，會印出 52;c;<base64> 亂碼。
+        -- 清掉 TMUX 讓 Claude 送一般的 OSC 52，nvim 會自己轉給 clipboard provider。
+        TMUX = "",
+        TMUX_PANE = "",
+        -- nvim 裡的 Claude 固定用 classic renderer（不進 alternate screen）：
+        -- 對話會留在 terminal buffer 的 scrollback 裡，normal mode 可以用 k / <C-u> / gg / ? 捲動、搜尋歷史，
+        -- 滑鼠滾輪也會捲 nvim 的 buffer。tmux 裡直接開的 claude 不受影響，照樣用 settings.json 的 fullscreen。
+        CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN = "1",
+      },
       terminal = {
         ---@module "snacks"
         ---@type snacks.win.Config|{}
