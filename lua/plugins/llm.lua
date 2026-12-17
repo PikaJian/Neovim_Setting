@@ -236,6 +236,29 @@ return
         ---@module "snacks"
         ---@type snacks.win.Config|{}
         snacks_win_opts = {
+          -- classic renderer 在視窗收起時也會重畫輸入框（例如 IDE 整合通知「In xxx.lua」），
+          -- 重新打開後輸入框常會錯位一行。打開時把 pty 縮 1 欄再改回來，送出 SIGWINCH 讓 Claude 重畫。
+          -- 用 jobresize 只改 pty 大小，nvim 視窗本身不重新排版，所以幾乎不會閃。
+          on_win = function(self)
+            -- 先等 150ms：打開視窗當下 Claude 自己還會重畫一次（錯位就是那次造成的），
+            -- 太早縮放會排在它前面，變成機率性跑版
+            vim.defer_fn(function()
+              local win, buf = self.win, self.buf
+              if not (win and vim.api.nvim_win_is_valid(win) and buf and vim.api.nvim_buf_is_valid(buf)) then
+                return
+              end
+              local chan = vim.bo[buf].channel
+              if not chan or chan <= 0 then
+                return
+              end
+              local w, h = vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win)
+              pcall(vim.fn.jobresize, chan, w - 1, h)
+              -- 要等 Claude 用縮小後的大小重畫完才改回來；太短（例如 30ms）它看到的大小沒變就不會重畫
+              vim.defer_fn(function()
+                pcall(vim.fn.jobresize, chan, w, h)
+              end, 120)
+            end, 150)
+          end,
           position = "float",
           width = 0.8,
           height = 0.8,
