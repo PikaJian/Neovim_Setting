@@ -8,6 +8,9 @@ end
 return {
   {
     "nvim-treesitter/nvim-treesitter",
+    -- 預設分支已改成重寫過的 main（setup 不再處理 highlight/indent/ensure_installed，
+    -- 也沒有 incremental_selection）。在 Neovim 0.11 先固定用 master，升到 0.12 再遷移。
+    branch = "master",
     event = "LazyFile",
     build = ":TSUpdate",
     cmd = { "TSUpdateSync", "TSUpdate", "TSInstall" },
@@ -88,7 +91,8 @@ return {
           return true
         end, opts.ensure_installed)
       end
-      require("nvim-treesitter").setup(opts)
+      -- master 分支的設定入口是 nvim-treesitter.configs（main 分支才是 require("nvim-treesitter").setup）
+      require("nvim-treesitter.configs").setup(opts)
     end,
   },
   {
